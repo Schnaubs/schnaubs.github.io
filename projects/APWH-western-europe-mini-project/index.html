@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Western Europe | Mini Project</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #3a4f7a;
+            --secondary: #6b84b8;
+            --bg: #f4f6fb;
+            --card: #ffffff;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: #333;
+            line-height: 1.7;
+        }
+
+        header {
+            min-height: 90vh;
+            background: linear-gradient(rgba(58, 79, 122, 0.85), rgba(58, 79, 122, 0.85));
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+        }
+
+        header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+        }
+
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            padding: 12px;
+            text-align: center;
+        }
+
+        nav a {
+            margin: 0 10px;
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        section {
+            max-width: 1200px;
+            margin: auto;
+            padding: 80px 25px;
+        }
+
+        h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.4rem;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .intro {
+            text-align: center;
+            max-width: 850px;
+            margin: auto;
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 25px;
+            margin-top: 40px;
+        }
+
+        .card {
+            min-height: 150px;
+            background: var(--card);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .extra {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: #eef1f7;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 0.95rem;
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .card.active .extra {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        footer {
+            background: var(--primary);
+            color: white;
+            text-align: center;
+            padding: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Western Europe</h1>
+        <p>A flowing, interactive journey through the Renaissance, Reformation, and Constitutionalism</p>
+    </header>
+
+    <nav>
+        <a href="#renaissance">Renaissance</a>
+        <a href="#reformation">Reformation</a>
+        <a href="#wars">Wars</a>
+        <a href="#people">People</a>
+        <a href="#ideas">Ideas</a>
+    </nav>
+
+    <section id="renaissance" class="reveal">
+        <h2>The Renaissance</h2>
+        <p class="intro">The Renaissance was a rebirth of learning, art, and creativity that began in Italy and spread
+            across Europe, emphasizing human potential and realism.</p>
+        <div class="grid">
+            <div class="card" onclick="toggleCard(this)"><strong>The Renaissance</strong>
+                <div class="extra">A cultural movement focused on art, science, humanism, and classical learning.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Mona Lisa</strong>
+                <div class="extra">Leonardo da Vinci’s painting famous for realism and emotion.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>The Last Supper</strong>
+                <div class="extra">A Renaissance masterpiece showing Jesus’s final meal.</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="reformation" class="reveal">
+        <h2>The Reformation</h2>
+        <p class="intro">The Reformation challenged Catholic authority and led to new Christian denominations across
+            Europe.</p>
+        <div class="grid">
+            <div class="card" onclick="toggleCard(this)"><strong>The Reformation</strong>
+                <div class="extra">A religious movement that led to Protestant churches and divided Europe.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Martin Luther</strong>
+                <div class="extra">German monk who sparked the Reformation in 1517.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>95 Theses</strong>
+                <div class="extra">Arguments against indulgences and Church corruption.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Lutheranism</strong>
+                <div class="extra">Salvation by faith alone and authority of the Bible.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Protestants</strong>
+                <div class="extra">Christians who broke from the Catholic Church.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>John Calvin</strong>
+                <div class="extra">Reformer who developed Calvinism and predestination.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Puritans</strong>
+                <div class="extra">Wanted to purify the Anglican Church.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Anglicanism</strong>
+                <div class="extra">Religious beliefs of the Church of England.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Anglican Church</strong>
+                <div class="extra">The official church of England formed under Henry VIII.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Counter-Reformation</strong></strong>
+                <div class="extra">Catholic response to stop Protestant spread.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Jesuits</strong>
+                <div class="extra">Catholic order focused on education and missions.</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="wars" class="reveal">
+        <h2>Wars & Conflict</h2>
+        <div class="grid">
+            <div class="card" onclick="toggleCard(this)"><strong>Hundred Years’ War</strong>
+                <div class="extra">England and France fought over land and kingship.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Joan of Arc</strong>
+                <div class="extra">Inspired French victories during the war.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Thirty Years’ War</strong>
+                <div class="extra">Religious and political conflict across Europe.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Treaty of Westphalia</strong>
+                <div class="extra">Ended the Thirty Years’ War in 1648.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>English Civil War</strong>
+                <div class="extra">Conflict between king and Parliament.</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="people" class="reveal">
+        <h2>Rulers & Thinkers</h2>
+        <div class="grid">
+            <div class="card" onclick="toggleCard(this)"><strong>Charles V</strong>
+                <div class="extra">Holy Roman Emperor who fought Protestantism.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Philip II</strong>
+                <div class="extra">Spanish king and defender of Catholicism.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Henry VIII</strong>
+                <div class="extra">Formed the Anglican Church.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>James I</strong>
+                <div class="extra">Believed in divine right of kings.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Charles I</strong>
+                <div class="extra">Executed after the English Civil War.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>Tudors</strong>
+                <div class="extra">English dynasty during religious change.</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="ideas" class="reveal">
+        <h2>Ideas & Government</h2>
+        <div class="grid">
+            <div class="card" onclick="toggleCard(this)"><strong>Constitutionalism</strong>
+                <div class="extra">Government power should be limited by law.</div>
+            </div>
+            <div class="card" onclick="toggleCard(this)"><strong>John Locke</strong>
+                <div class="extra">Natural rights and limited government.</div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>Western Europe | Period 2 Mini Project</p>
+        <p>© 2025 by Adebomi Adedimila, Arabella Myers, Giabella Smith, and Nolan Schnauber. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        function toggleCard(card) {
+            card.classList.toggle('active');
+        }
+
+        const reveals = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.15 });
+
+        reveals.forEach(r => observer.observe(r));
+    </script>
+
+</body>
+
+</html>
