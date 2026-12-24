@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Wellbeing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6f5c">
+<style>
+:root{--bg:#eef1ec;--card:#fbfcfa;--ink:#1d2a26;--mute:#66736d;--line:#d9dfd8;--acc:#1f6f5c;--accbg:#dcebe5;--bad:#b4401b;--up:#1f6f5c;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1614;--card:#18221f;--ink:#e8efeb;--mute:#8a9993;--line:#2a3833;--acc:#5fc1a6;--accbg:#1f3a32;--bad:#f08a5d;--up:#5fc1a6}}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+#app{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+h1{font:600 14px/1 inherit;color:var(--mute);margin-bottom:6px}
+.big{font:500 44px/1.05 Georgia,"Iowan Old Style",serif;letter-spacing:-.02em}
+.mid{font:500 26px/1.1 Georgia,"Iowan Old Style",serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.mute{color:var(--mute);font-size:13px}
+.up{color:var(--up)}.dn{color:var(--bad)}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0;width:100%}
+button{background:var(--acc);color:var(--bg);border:0;border-radius:9px;padding:9px 14px;font-weight:600;cursor:pointer}
+button.ghost{background:none;color:var(--mute);padding:4px 8px;font-weight:400}
+.form{display:flex;gap:8px;margin-top:10px}
+.task{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--mute);flex:none;display:grid;place-items:center;background:none;padding:0;color:var(--bg)}
+.chk.on{background:var(--acc);border-color:var(--acc)}
+.done span{text-decoration:line-through;color:var(--mute)}
+.bar{height:9px;background:var(--accbg);border-radius:5px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.bar.over i{background:var(--bad)}
+.cols{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:12px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:12px;color:var(--mute)}
+.cols b{width:100%;background:var(--acc);border-radius:5px 5px 2px 2px;min-height:3px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;background:none;color:var(--mute);padding:10px 0;font-size:13px;border-radius:9px}
+nav button.on{color:var(--acc);background:var(--accbg)}
+.sp{margin-top:18px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"></nav>
+<script>
+const TABS=[["home","Today"],["sleep","Sleep"],["money","Budget"],["mkt","Markets"]];
+const CATS=["Food","Home","Transport","Health","Fun","Other"];
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd=n=>(n<0?"-":"")+"$"+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+let S={tasks:[],sleep:{},limit:0,tx:[],watch:["AAPL","MSFT","VOO"],hold:[],cash:0,key:""};
+try{Object.assign(S,JSON.parse(localStorage.getItem("wb")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("wb",JSON.stringify(S))}catch(e){}};
+let tab="home",Q={},qStatus="Tap refresh for live prices",goal=8;
+
+function go(t){tab=t;draw()}
+function draw(){
+  $nav.innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')">${l}</button>`).join("");
+  $app.innerHTML=({home,sleep,money,mkt})[tab]();
+  window.scrollTo(0,0);
+}
+const $app=document.getElementById("app"),$nav=document.getElementById("nav");
+const val=id=>document.getElementById(id).value;
+
+/* ---------- derived ---------- */
+function monthTx(){const m=today().slice(0,7);return S.tx.filter(t=>t.d.startsWith(m))}
+function spent(){return monthTx().reduce((a,t)=>a+t.amt,0)}
+function taskPct(){return S.tasks.length?S.tasks.filter(t=>t.done===today()).length/S.tasks.length:null}
+function lastSleep(){const d=Object.keys(S.sleep).sort().pop();return d?S.sleep[d].h:null}
+function budgetScore(){
+  if(!S.limit)return null;const n=new Date(),frac=n.getDate()/new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+  const r=spent()/S.limit;return r<=frac?1:clamp(1-(r-frac)*2,0,1);
+}
+function score(){
+  const p=[taskPct(),lastSleep()==null?null:clamp(lastSleep()/goal,0,1),budgetScore()].filter(x=>x!=null);
+  return p.length?Math.round(100*p.reduce((a,b)=>a+b,0)/p.length):null;
+}
+function portfolio(){
+  let v=S.cash||0,chg=0,live=false;
+  S.hold.forEach(h=>{const q=Q[h.s];if(q){v+=h.n*q.c;chg+=h.n*(q.c-q.pc);live=true}});
+  return{v,chg,live};
+}
+
+/* ---------- Today ---------- */
+function home(){
+  const sc=score(),tp=taskPct(),p=portfolio();
+  return `<h1>${new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</h1>
+  <div class="card"><div class="mute">Wellbeing today</div>
+    <div class="big">${sc==null?"–":sc}<span class="mute" style="font-size:18px"> / 100</span></div>
+    <div class="mute" style="margin-top:6px">Average of tasks done, last night's sleep against your ${goal} h goal, and budget pace this month.</div></div>
+  <div class="card"><div class="row"><b>Daily tasks</b><span class="mute">${tp==null?"":Math.round(tp*100)+"% done"}</span></div>
+    ${S.tasks.length?S.tasks.map(t=>`<div class="task ${t.done===today()?"done":""}">
+      <button class="chk ${t.done===today()?"on":""}" onclick="toggle(${t.id})" aria-label="Toggle">${t.done===today()?"✓":""}</button>
+      <span style="flex:1">${esc(t.t)}</span><button class="ghost" onclick="delTask(${t.id})" aria-label="Delete">✕</button></div>`).join(""):`<p class="mute" style="margin-top:8px">Add the tasks you want to repeat every day. They reset each morning.</p>`}
+    <div class="form"><input id="nt" placeholder="New daily task" onkeydown="if(event.key==='Enter')addTask()"><button onclick="addTask()" style="width:auto">Add</button></div></div>
+  <div class="card row"><div><div class="mute">Account balance</div><div class="mid">${usd(p.v)}</div></div>
+    <div style="text-align:right"><div class="mute">Spent this month</div><div class="mid">${usd(spent())}</div></div></div>`;
+}
+function addTask(){const t=val("nt").trim();if(!t)return;S.tasks.push({id:Date.now(),t,done:""});save();draw()}
+function toggle(id){const t=S.tasks.find(x=>x.id==id);t.done=t.done===today()?"":today();save();draw()}
+function delTask(id){S.tasks=S.tasks.filter(x=>x.id!=id);save();draw()}
+
+/* ---------- Sleep ---------- */
+function sleep(){
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d}),
+  vals=days.map(d=>S.sleep[ymd(d)]),logged=vals.filter(Boolean),
+  avg=logged.length?logged.reduce((a,v)=>a+v.h,0)/logged.length:null,cur=S.sleep[today()]||{};
+  return `<h1>Sleep</h1>
+  <div class="card"><div class="mute">7-day average</div><div class="big">${avg==null?"–":avg.toFixed(1)}<span class="mute" style="font-size:18px"> h</span></div>
+    <div class="mute">${avg==null?"Log last night to start your chart.":avg>=goal?"You're meeting your goal.":(goal-avg).toFixed(1)+" h short of your "+goal+" h goal."}</div>
+    <div class="cols">${days.map((d,i)=>`<div><b style="height:${vals[i]?clamp(vals[i].h/10,0,1)*100:0}%;opacity:${vals[i]?.4+vals[i].q*.12:0}"></b>${d.toLocaleDateString(undefined,{weekday:"narrow"})}</div>`).join("")}</div>
+    <div class="mute" style="margin-top:6px">Darker bars mean better quality.</div></div>
+  <div class="card"><b>Log last night</b>
+    <div class="form"><input id="sh" type="number" step="0.25" min="0" max="16" placeholder="Hours" value="${cur.h||""}">
+    <select id="sq">${[1,2,3,4,5].map(n=>`<option value="${n}" ${(cur.q||3)==n?"selected":""}>Quality ${n}/5</option>`).join("")}</select></div>
+    <div class="form"><button onclick="logSleep()" style="flex:1">Save sleep</button></div></div>
+  <div class="card row"><span>Nightly goal (hours)</span><input type="number" step="0.5" value="${goal}" style="width:80px" onchange="goal=+this.value||8;draw()"></div>`;
+}
+function logSleep(){const h=parseFloat(val("sh"));if(!(h>=0))return;S.sleep[today()]={h,q:+val("sq")};save();draw()}
+
+/* ---------- Budget ---------- */
+function money(){
+  const sp=spent(),lim=S.limit,left=lim-sp,r=lim?sp/lim:0,by={};
+  monthTx().forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amt);
+  const rec=S.tx.slice().sort((a,b)=>b.id-a.id).slice(0,8);
+  return `<h1>Budget</h1>
+  <div class="card"><div class="mute">${lim?"Left this month":"Spent this month"}</div>
+    <div class="big ${lim&&left<0?"dn":""}">${usd(lim?left:sp)}</div>
+    ${lim?`<div class="bar ${r>1?"over":""}"><i style="width:${clamp(r,0,1)*100}%"></i></div><div class="mute" style="margin-top:6px">${usd(sp)} of ${usd(lim)} spent</div>`:""}
+    <div class="form"><input id="lm" type="number" placeholder="Monthly budget" value="${lim||""}"><button onclick="S.limit=+val('lm')||0;save();draw()" style="width:auto">Set</button></div></div>
+  <div class="card"><b>Add spending</b>
+    <div class="form"><input id="ta" type="number" step="0.01" placeholder="Amount"><select id="tc">${CATS.map(c=>`<option>${c}</option>`).join("")}</select></div>
+    <div class="form"><input id="tn" placeholder="Note (optional)"><button onclick="addTx()" style="width:auto">Add</button></div></div>
+  ${Object.keys(by).length?`<div class="card"><b>By category</b>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row" style="margin-top:10px"><span>${c}</span><span>${usd(v)}</span></div><div class="bar"><i style="width:${v/sp*100}%"></i></div>`).join("")}</div>`:""}
+  ${rec.length?`<div class="card"><b>Recent</b>${rec.map(t=>`<div class="task"><div style="flex:1">${esc(t.cat)}<div class="mute">${t.d}${t.note?" · "+esc(t.note):""}</div></div><span>${usd(t.amt)}</span><button class="ghost" onclick="delTx(${t.id})" aria-label="Delete">✕</button></div>`).join("")}</div>`:""}`;
+}
+function addTx(){const a=parseFloat(val("ta"));if(!(a>0))return;S.tx.push({id:Date.now(),d:today(),amt:a,cat:val("tc"),note:val("tn").trim()});save();draw()}
+function delTx(id){S.tx=S.tx.filter(t=>t.id!=id);save();draw()}
+
+/* ---------- Markets ---------- */
+async function getQuote(s){
+  if(S.key){
+    const r=await fetch("https://finnhub.io/api/v1/quote?symbol="+encodeURIComponent(s)+"&token="+encodeURIComponent(S.key));
+    const j=await r.json();if(!j.c)throw 0;return{c:j.c,pc:j.pc||j.c};
+  }
+  const r=await fetch("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(s)+"?interval=1d&range=1d");
+  const m=(await r.json()).chart.result[0].meta;return{c:m.regularMarketPrice,pc:m.chartPreviousClose||m.previousClose||m.regularMarketPrice};
+}
+async function refresh(){
+  const syms=[...new Set([...S.watch,...S.hold.map(h=>h.s)])];
+  qStatus="Updating…";if(tab=="mkt")draw();
+  let ok=0;
+  await Promise.all(syms.map(s=>getQuote(s).then(q=>{Q[s]=q;ok++}).catch(()=>{})));
+  qStatus=ok?"Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):(S.key?"Couldn't load prices. Check your key and symbols.":"Prices blocked. Add a free Finnhub key below.");
+  if(tab=="mkt"||tab=="home")draw();
+}
+function mkt(){
+  const p=portfolio(),pct=p.v-p.chg?p.chg/(p.v-p.chg)*100:0;
+  const row=(s,sub,x)=>{const q=Q[s],d=q?(q.c-q.pc)/q.pc*100:0;return `<div class="task"><div style="flex:1"><b>${esc(s)}</b><div class="mute">${sub}</div></div><div style="text-align:right">${q?`<div>${usd(x??q.c)}</div><div class="${d>=0?"up":"dn"} mute">${d>=0?"+":""}${d.toFixed(2)}%</div>`:`<span class="mute">–</span>`}</div></div>`};
+  return `<h1>Markets</h1>
+  <div class="card"><div class="mute">Live account balance</div><div class="big">${usd(p.v)}</div>
+    <div class="${p.chg>=0?"up":"dn"}">${p.live?`${p.chg>=0?"+":""}${usd(p.chg)} today (${pct.toFixed(2)}%)`:"Add holdings and refresh to see today's change"}</div>
+    <div class="row sp" style="margin-top:12px"><span class="mute">${qStatus}</span><button onclick="refresh()">Refresh</button></div></div>
+  <div class="card"><b>Holdings</b>${S.hold.map(h=>row(h.s,h.n+" shares",Q[h.s]?h.n*Q[h.s].c:null).replace("</div></div>\n","")).join("")||`<p class="mute" style="margin-top:6px">Add the shares you own to track your balance.</p>`}
+    ${S.hold.map(h=>`<button class="ghost" onclick="delHold('${esc(h.s)}')">Remove ${esc(h.s)}</button>`).join("")}
+    <div class="form"><input id="hs" placeholder="Symbol" style="text-transform:uppercase"><input id="hn" type="number" step="any" placeholder="Shares"><button onclick="addHold()" style="width:auto">Add</button></div>
+    <div class="form"><input id="cs" type="number" step="0.01" placeholder="Cash balance" value="${S.cash||""}"><button onclick="S.cash=+val('cs')||0;save();draw()" style="width:auto">Set</button></div></div>
+  <div class="card"><b>Watchlist</b>${S.watch.map(s=>row(s,`<button class="ghost" style="padding:0" onclick="delWatch('${esc(s)}')">Remove</button>`)).join("")}
+    <div class="form"><input id="ws" placeholder="Add symbol" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')addWatch()"><button onclick="addWatch()" style="width:auto">Add</button></div></div>
+  <div class="card"><b>Market data source</b><p class="mute" style="margin:6px 0">Paste a free API key from finnhub.io for reliable live prices. It stays on this device.</p>
+    <div class="form"><input id="ky" type="password" placeholder="Finnhub API key" value="${esc(S.key)}"><button onclick="S.key=val('ky').trim();save();refresh()" style="width:auto">Save</button></div></div>`;
+}
+function addHold(){const s=val("hs").trim().toUpperCase(),n=parseFloat(val("hn"));if(!s||!(n>0))return;const h=S.hold.find(x=>x.s==s);h?h.n=n:S.hold.push({s,n});save();draw();refresh()}
+function delHold(s){S.hold=S.hold.filter(h=>h.s!=s);save();draw()}
+function addWatch(){const s=val("ws").trim().toUpperCase();if(!s||S.watch.includes(s))return;S.watch.push(s);save();draw();refresh()}
+function delWatch(s){S.watch=S.watch.filter(x=>x!=s);save();draw()}
+
+draw();refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);
+</script>
+</body>
+</html>
